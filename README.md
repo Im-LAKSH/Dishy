@@ -1,6 +1,6 @@
 # Dishy — Full-Stack Food Ordering Application
 
-Dishy is a clean, full-stack food ordering web application built with **Java 21**, **Spring Boot 3**, **Spring Security**, **Spring Data JPA**, **MySQL / H2**, and **React + TypeScript**.
+Dishy is a clean, full-stack food ordering web application built with **Java 25 LTS**, **Spring Boot 4.2**, **Spring Security 7**, **Spring Data JPA**, **MySQL / H2**, and **React 19 + TypeScript 7**.
 
 It uses a conventional layered backend architecture (`Controller → Service → Repository`), session-based authentication with BCrypt password hashing, role- and ownership-based access control, and an editorial React storefront.
 
@@ -23,10 +23,10 @@ It uses a conventional layered backend architecture (`Controller → Service →
 
 ## Tech Stack
 
-- **Backend**: Java 21, Spring Boot 3.3.3, Spring Web, Spring Security, Spring Data JPA, Hibernate, Jakarta Validation, Lombok
-- **Database**: MySQL 8 (default) or zero-setup in-memory H2 (`h2` profile)
-- **Frontend**: React 18, TypeScript, Vite, Lucide Icons
-- **Testing**: JUnit 5, Spring Boot MockMvc, Spring Security Test
+- **Backend**: Java 25 LTS (Eclipse Temurin), Spring Boot 4.2.1, Spring Framework 7.1.1, Spring Security 7.2.1, Spring Data JPA 4.2.1 (Hibernate 7.4.18), Jackson 3.1.9, Tomcat 11.0.30, Jakarta Validation 3.1.1 (Hibernate Validator 9.1.6), Lombok 1.18.48
+- **Database**: MySQL 8.x (configured with `mysql-connector-j 26.10.0`; requires env vars) or zero-setup in-memory H2 `2.5.252` (`h2` profile)
+- **Frontend**: React 19.3.1, TypeScript 7.1.2, Vite 8.4.4, `@vitejs/plugin-react 6.3.1`, Lucide Icons `1.94.0`
+- **Testing**: JUnit Jupiter 6.1.3, Mockito 5.24.0, Spring Boot MockMvc, Spring Security Test (38 tests)
 
 ---
 
@@ -45,7 +45,7 @@ Dishy/
 │   │   ├── exception/     # ErrorResponse, GlobalExceptionHandler, ResourceNotFoundException
 │   │   ├── repository/    # Spring Data JPA repositories
 │   │   └── service/       # Business logic, ownership checks, transactions
-│   └── test/java/com/dishy/ # 36 MockMvc controller & security tests
+│   └── test/java/com/dishy/ # 38 MockMvc & full-stack integration tests
 └── frontend/
     ├── vite.config.ts     # Proxies /api to backend (default http://localhost:8080)
     └── src/
@@ -80,7 +80,7 @@ Dishy/
 
 ### Option B — MySQL
 
-Ensure MySQL 8 is running on `localhost:3306` (`dishy_db` is auto-created if missing), then configure via environment variables (defaults in `src/main/resources/application.properties` are `root` / `root` for local development):
+Ensure MySQL 8 is running on `localhost:3306` (`dishy_db` is auto-created if missing). Credentials are **required via environment variables** (no hardcoded fallback passwords in `src/main/resources/application.properties`):
 
 ```bash
 export SPRING_DATASOURCE_URL="jdbc:mysql://localhost:3306/dishy_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
@@ -88,12 +88,13 @@ export SPRING_DATASOURCE_USERNAME="your_user"
 export SPRING_DATASOURCE_PASSWORD="your_password"
 mvn spring-boot:run
 ```
+*(Add `-Dspring-boot.run.profiles=dev` if you want `DataSeeder` to create demo accounts on an empty database.)*
 
 ---
 
-## Seeded Demo Accounts (Local Development Only)
+## Seeded Demo Accounts (`h2` / `dev` Profiles Only)
 
-On startup against an empty database, `DataSeeder` creates 3 kitchens, 15 menu items, and 4 demo accounts:
+`DataSeeder` is restricted to `@Profile({"h2", "dev"})`. On startup against an empty database, it creates 3 kitchens, 15 menu items, and 4 demo accounts:
 
 | Role | Name | Email | Password |
 | :--- | :--- | :--- | :--- |
@@ -102,7 +103,7 @@ On startup against an empty database, `DataSeeder` creates 3 kitchens, 15 menu i
 | `RESTAURANT_OWNER` | Chef Yuki *(Sakura Sushi Bar, Saffron & Ember)* | `yuki@sakurasushi.com` | `owner123` |
 | `ADMIN` | System Admin | `admin@dishy.com` | `admin123` |
 
-> **Security note:** Demo credentials in `DataSeeder.java` and default `root`/`root` fallback credentials in `application.properties` are strictly for local development and testing. CSRF protection is disabled on the JSON API in favor of `HttpOnly`, `SameSite=Lax` session cookies via the same-origin proxy—enable CSRF tokens or stateless auth and externalize credentials before any public production deployment.
+> **Security notes:** Sessions use `HttpOnly`, `SameSite=Lax` cookies (set `SESSION_COOKIE_SECURE=true` behind HTTPS in production) and CSRF protection (`XSRF-TOKEN` cookie echoed via `X-XSRF-TOKEN` header on mutating API calls). Demo credentials and the H2 console are restricted to local dev profiles (`h2` / `dev`).
 
 ---
 
@@ -136,10 +137,20 @@ On startup against an empty database, `DataSeeder` creates 3 kitchens, 15 menu i
 ## Tests & Build
 
 ```bash
-# Backend unit & MockMvc security tests (36 tests)
+# Backend unit, MockMvc security, and H2 integration tests (38 tests)
 mvn test
 
 # Frontend TypeScript check & production build
 cd frontend
 npm run build
 ```
+
+## Security & Verification Status
+
+- **Backend tests:** `38 / 38` passed (`mvn test` on Java 25 / Spring Boot 4.2.1).
+- **Frontend build:** Passed (`tsc && vite build` on React 19 / Vite 8 / TypeScript 7).
+- **Dependency scans:** `npm audit` → `0` vulnerabilities; Google OSV Maven scan (`120 / 120` resolved JARs) → `0` findings.
+- **Browser QA:** Customer, restaurant owner, and admin workflows verified live with `0` console errors.
+- **MySQL live verification:** Not tested in this environment (`MySQL80` service stopped, env vars unset); H2 is verified and retained for local dev and automated tests.
+
+See [MIGRATION_REPORT.md](MIGRATION_REPORT.md) for the full version matrix, breaking changes, and verification notes.

@@ -9,11 +9,11 @@ import com.dishy.dto.CartItemDto;
 import com.dishy.dto.UpdateCartItemRequest;
 import com.dishy.entity.User;
 import com.dishy.service.CartService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,6 +25,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -43,7 +44,7 @@ class CartControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private CartService cartService;
 
     private DishyUserDetails userWithId(Long id) {
@@ -117,6 +118,7 @@ class CartControllerTest {
         when(cartService.addItemToCart(eq(5L), any(AddToCartRequest.class))).thenReturn(updatedCart);
 
         mockMvc.perform(post("/api/carts/me/items")
+                        .with(csrf())
                         .with(user(userWithId(5L)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -149,6 +151,7 @@ class CartControllerTest {
         when(cartService.updateItemQuantity(eq(5L), eq(100L), any(UpdateCartItemRequest.class))).thenReturn(updatedCart);
 
         mockMvc.perform(put("/api/carts/user/5/items/100")
+                        .with(csrf())
                         .with(user(userWithId(5L)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -167,7 +170,7 @@ class CartControllerTest {
 
         when(cartService.removeItemFromCart(5L, 100L)).thenReturn(emptyCart);
 
-        mockMvc.perform(delete("/api/carts/user/5/items/100").with(user(userWithId(5L))))
+        mockMvc.perform(delete("/api/carts/user/5/items/100").with(csrf()).with(user(userWithId(5L))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.size()").value(0));
     }
@@ -176,7 +179,7 @@ class CartControllerTest {
     void shouldClearCart() throws Exception {
         doNothing().when(cartService).clearCart(5L);
 
-        mockMvc.perform(delete("/api/carts/user/5").with(user(userWithId(5L))))
+        mockMvc.perform(delete("/api/carts/user/5").with(csrf()).with(user(userWithId(5L))))
                 .andExpect(status().isNoContent());
     }
 }

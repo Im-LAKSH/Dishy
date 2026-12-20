@@ -7,11 +7,11 @@ import com.dishy.dto.RestaurantDto;
 import com.dishy.entity.User;
 import com.dishy.exception.ResourceNotFoundException;
 import com.dishy.service.RestaurantService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,6 +20,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -36,7 +37,7 @@ class RestaurantControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private RestaurantService restaurantService;
 
     private DishyUserDetails principal(Long id, String role) {
@@ -105,6 +106,7 @@ class RestaurantControllerTest {
         when(restaurantService.createRestaurant(any(RestaurantDto.class), any(DishyUserDetails.class))).thenReturn(savedDto);
 
         mockMvc.perform(post("/api/restaurants")
+                        .with(csrf())
                         .with(user(principal(10L, "RESTAURANT_OWNER")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(inputDto)))
@@ -121,6 +123,7 @@ class RestaurantControllerTest {
                 .build();
 
         mockMvc.perform(post("/api/restaurants")
+                        .with(csrf())
                         .with(user(principal(5L, "CUSTOMER")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(inputDto)))

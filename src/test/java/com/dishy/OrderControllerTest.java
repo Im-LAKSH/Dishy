@@ -9,11 +9,11 @@ import com.dishy.dto.OrderItemDto;
 import com.dishy.entity.User;
 import com.dishy.exception.ResourceNotFoundException;
 import com.dishy.service.OrderService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,6 +25,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -42,7 +43,7 @@ class OrderControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private OrderService orderService;
 
     private DishyUserDetails customer(Long id) {
@@ -52,6 +53,7 @@ class OrderControllerTest {
     @Test
     void shouldRejectUnauthenticatedOrderCreation() throws Exception {
         mockMvc.perform(post("/api/orders")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isUnauthorized());
@@ -91,6 +93,7 @@ class OrderControllerTest {
         when(orderService.createOrderFromCart(eq(5L), any())).thenReturn(orderDto);
 
         mockMvc.perform(post("/api/orders")
+                        .with(csrf())
                         .with(user(customer(5L)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -112,7 +115,7 @@ class OrderControllerTest {
 
         when(orderService.cancelOrder(eq(50L), any(DishyUserDetails.class))).thenReturn(cancelled);
 
-        mockMvc.perform(put("/api/orders/50/cancel").with(user(customer(5L))))
+        mockMvc.perform(put("/api/orders/50/cancel").with(csrf()).with(user(customer(5L))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
     }

@@ -6,11 +6,11 @@ import com.dishy.controller.MenuItemController;
 import com.dishy.dto.MenuItemDto;
 import com.dishy.entity.User;
 import com.dishy.service.MenuItemService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -40,7 +41,7 @@ class MenuItemControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private MenuItemService menuItemService;
 
     private DishyUserDetails owner() {
@@ -88,6 +89,7 @@ class MenuItemControllerTest {
         when(menuItemService.createMenuItem(eq(1L), any(MenuItemDto.class), any(DishyUserDetails.class))).thenReturn(createdDto);
 
         mockMvc.perform(post("/api/restaurants/1/menu-items")
+                        .with(csrf())
                         .with(user(owner()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(inputDto)))
@@ -104,6 +106,7 @@ class MenuItemControllerTest {
                 .build();
 
         mockMvc.perform(post("/api/restaurants/1/menu-items")
+                        .with(csrf())
                         .with(user(customer()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(inputDto)))
@@ -144,6 +147,7 @@ class MenuItemControllerTest {
         when(menuItemService.updateMenuItem(eq(10L), any(MenuItemDto.class), any(DishyUserDetails.class))).thenReturn(updatedResult);
 
         mockMvc.perform(put("/api/menu-items/10")
+                        .with(csrf())
                         .with(user(owner()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateDto)))
@@ -156,7 +160,7 @@ class MenuItemControllerTest {
     void shouldDeleteMenuItemAsOwner() throws Exception {
         doNothing().when(menuItemService).deleteMenuItem(eq(10L), any(DishyUserDetails.class));
 
-        mockMvc.perform(delete("/api/menu-items/10").with(user(owner())))
+        mockMvc.perform(delete("/api/menu-items/10").with(csrf()).with(user(owner())))
                 .andExpect(status().isNoContent());
     }
 }
