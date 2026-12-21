@@ -1,0 +1,10 @@
+.git
+target
+frontend/node_modules
+frontend/dist
+frontend/dist-ssr
+*.log
+.env
+.env.*
+.idea
+.vscode
