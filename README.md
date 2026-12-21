@@ -152,5 +152,3 @@ npm run build
 - **Dependency scans:** `npm audit` → `0` vulnerabilities; Google OSV Maven scan (`120 / 120` resolved JARs) → `0` findings.
 - **Browser QA:** Customer, restaurant owner, and admin workflows verified live with `0` console errors.
 - **MySQL live verification:** Not tested in this environment (`MySQL80` service stopped, env vars unset); H2 is verified and retained for local dev and automated tests.
-
-See [MIGRATION_REPORT.md](MIGRATION_REPORT.md) for the full version matrix, breaking changes, and verification notes.
