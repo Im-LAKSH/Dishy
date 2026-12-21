@@ -298,7 +298,7 @@ export function App() {
             <strong style={{ fontFamily: 'var(--font-display)', color: 'var(--ink)' }}>Dishy.</strong>{' '}
             Local kitchens, ordered directly.
           </span>
-          <span>Spring Boot · Spring Security · React &amp; TypeScript</span>
+          <span>&copy; 2026 Dishy</span>
         </div>
       </footer>
 
